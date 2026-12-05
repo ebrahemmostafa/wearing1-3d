@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cacheKeyFor, config, getOrGenerate, isEnabled, parseOutfit, rateLimited, getCached } from "@/lib/server/try-on";
+import { cacheKeyFor, clientId, config, getOrGenerate, isEnabled, parseOutfit, rateLimited, getCached } from "@/lib/server/try-on";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -20,21 +20,18 @@ export async function POST(req: NextRequest) {
   if (!outfit) return NextResponse.json({ error: "Invalid outfit." }, { status: 400 });
 
   const key = cacheKeyFor(outfit);
-  const visitor = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
 
-  // Cached looks are free; only new generations count towards the limit.
-  if (!(await getCached(key)) && rateLimited(visitor)) {
+  // Cached looks are free; only new generations count towards the limits.
+  if (!(await getCached(key)) && rateLimited(clientId(req.headers))) {
     return NextResponse.json({ error: "Too many new looks for now. Try again in a little while.", fallback: true }, { status: 429 });
   }
 
   try {
-    const { image, cached } = await getOrGenerate(outfit, req.nextUrl.origin);
+    const { image, cached } = await getOrGenerate(outfit);
     return NextResponse.json({ key, cached, image: `data:${image.mime};base64,${image.data}` });
   } catch (err) {
+    // Details (model errors, file paths) stay in the server log.
     console.error("[try-on]", err);
-    return NextResponse.json(
-      { error: "We couldn't dress the mannequin this time.", detail: (err as Error).message, fallback: true },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: "We couldn't dress the mannequin this time.", fallback: true }, { status: 502 });
   }
 }

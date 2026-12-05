@@ -18,6 +18,13 @@ export const config = {
     (process.env.VERCEL ? path.join(os.tmpdir(), "vanta-try-on") : path.join(/*turbopackIgnore: true*/ process.cwd(), ".cache", "try-on")),
   /** New (uncached) generations allowed per visitor per hour. Cached looks are always free. */
   rateLimitPerHour: Number(process.env.TRYON_RATE_LIMIT_PER_HOUR || 40),
+  /** New generations allowed per hour for the whole site, whoever asks: the hard cost ceiling. */
+  globalLimitPerHour: Number(process.env.TRYON_GLOBAL_LIMIT_PER_HOUR || 300),
+  /**
+   * Optional canonical site URL (https://your-shop.com) to fetch /public images from when they are not on disk.
+   * Never derived from the request, so a forged Host header can't point the server at another site.
+   */
+  assetBaseUrl: process.env.TRYON_ASSET_BASE_URL || "",
 };
 
 export const isEnabled = () => config.apiKey.length > 0;
@@ -90,14 +97,14 @@ export async function getCached(key: string) {
 }
 
 /** Returns the dressed mannequin for this outfit, generating it at most once. */
-export async function getOrGenerate(outfit: Outfit, origin: string): Promise<{ image: CachedImage; cached: boolean }> {
+export async function getOrGenerate(outfit: Outfit): Promise<{ image: CachedImage; cached: boolean }> {
   const key = cacheKeyFor(outfit);
   const cached = await getCached(key);
   if (cached) return { image: cached, cached: true };
 
   let job = inflight.get(key);
   if (!job) {
-    job = generate(outfit, origin)
+    job = generate(outfit)
       .then(async (img) => {
         remember(key, img);
         await writeDisk(key, img);
@@ -109,17 +116,39 @@ export async function getOrGenerate(outfit: Outfit, origin: string): Promise<{ i
   return { image: await job, cached: false };
 }
 
-/* ───────────── Simple per-visitor rate limit (in memory) ───────────── */
+/* ───────────── Rate limits (in memory): per visitor + one global ceiling ───────────── */
 
+/**
+ * The visitor's IP from headers a proxy sets, not ones a browser can forge: Vercel's own header first, then the
+ * right-most X-Forwarded-For entry (added by the proxy in front of this server). A determined visitor can still
+ * rotate IPs, which is why the global limit below is the real cost guard.
+ */
+export function clientId(headers: Headers) {
+  const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
+  const xff = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).at(-1);
+  return vercel || xff || headers.get("x-real-ip") || "local";
+}
+
+const HOUR = 3_600_000;
 const hits = new Map<string, number[]>();
+let globalHits: number[] = [];
+let lastSweep = 0;
+
 export function rateLimited(visitor: string) {
   const now = Date.now();
-  const recent = (hits.get(visitor) || []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= config.rateLimitPerHour) {
+  if (now - lastSweep > 10 * 60_000) {
+    // Drop visitors with no recent requests so the map can't grow without bound.
+    for (const [id, times] of hits) if (!times.some((t) => now - t < HOUR)) hits.delete(id);
+    lastSweep = now;
+  }
+  globalHits = globalHits.filter((t) => now - t < HOUR);
+  const recent = (hits.get(visitor) || []).filter((t) => now - t < HOUR);
+  if (globalHits.length >= config.globalLimitPerHour || recent.length >= config.rateLimitPerHour) {
     hits.set(visitor, recent);
     return true;
   }
   recent.push(now);
+  globalHits.push(now);
   hits.set(visitor, recent);
   return false;
 }
@@ -128,19 +157,26 @@ export function rateLimited(visitor: string) {
 
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
-/** Loads a /public asset from disk, or over HTTP from this site (or an absolute https URL). */
-async function loadImage(src: string, origin: string): Promise<CachedImage> {
-  if (src.startsWith("/") && !src.includes("..")) {
+/**
+ * Loads an image named in store.json or the env: a /public path from disk (next.config.ts bundles them with this
+ * route), else from TRYON_ASSET_BASE_URL; or an absolute https URL. Never from a URL built from the request.
+ */
+async function loadImage(src: string): Promise<CachedImage> {
+  let url: URL;
+  if (src.startsWith("/")) {
+    if (src.includes("..")) throw new Error(`Refusing to load ${src}`);
     try {
       const buf = await fs.readFile(path.join(process.cwd(), "public", src));
       return { mime: MIME[path.extname(src).toLowerCase()] || "image/png", data: buf.toString("base64") };
     } catch {
-      /* not on disk (e.g. serverless bundle) – fetch it instead */
+      if (!config.assetBaseUrl) throw new Error(`Image ${src} is not on disk (set TRYON_ASSET_BASE_URL to fetch it)`);
+      url = new URL(src, config.assetBaseUrl);
     }
+  } else {
+    url = new URL(src);
   }
-  const url = new URL(src, origin);
-  if (url.protocol !== "https:" && url.origin !== new URL(origin).origin) throw new Error(`Refusing to load ${src}`);
-  const res = await fetch(url);
+  if (url.protocol !== "https:") throw new Error(`Refusing to load ${src} (https only)`);
+  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`Could not load image ${src} (${res.status})`);
   const mime = res.headers.get("content-type")?.split(";")[0] || "image/png";
   return { mime, data: Buffer.from(await res.arrayBuffer()).toString("base64") };
@@ -184,11 +220,11 @@ function buildPrompt(pieces: { slot: Slot; product: Product }[]) {
     .join("\n");
 }
 
-async function generate(outfit: Outfit, origin: string): Promise<CachedImage> {
+async function generate(outfit: Outfit): Promise<CachedImage> {
   const pieces = SLOT_ORDER.filter((s) => outfit[s]).map((slot) => ({ slot, product: getProduct(outfit[slot]!)! }));
   const [mannequin, ...photos] = await Promise.all([
-    loadImage(config.mannequin, origin),
-    ...pieces.map((p) => loadImage(p.product.image, origin)),
+    loadImage(config.mannequin),
+    ...pieces.map((p) => loadImage(p.product.image)),
   ]);
 
   const body = {

@@ -125,7 +125,10 @@ ProductCard ── tryOn() ──▶ FittingRoomProvider  (outfit = { top, outer
   never generated twice. It is cached in the browser tab, in server memory, and on disk (`.cache/try-on`, or the temp
   folder on Vercel). Two identical requests at the same time share one generation. Tapping several pieces quickly is
   debounced, so only the final look is generated.
-- **Cost guard**: new looks are rate-limited per visitor (`TRYON_RATE_LIMIT_PER_HOUR`, default 40). Cached looks are free.
+- **Cost guard**: new looks are rate-limited per visitor (`TRYON_RATE_LIMIT_PER_HOUR`, default 40) and for the whole
+  site (`TRYON_GLOBAL_LIMIT_PER_HOUR`, default 300), so the API bill has a ceiling. Cached looks are free.
+- **Images sent to the model** are read from `/public` on disk (bundled with the route), never fetched from a URL built
+  from the request. If your host doesn't bundle them, set `TRYON_ASSET_BASE_URL` to your site's https address.
 - **Fallback**: with no key, or if a generation fails, the stage shows the cut-out preview and a short notice.
 - The key is read only on the server (`process.env.GEMINI_API_KEY`). It is never sent to the browser or committed
   (`.env*` is git-ignored).
