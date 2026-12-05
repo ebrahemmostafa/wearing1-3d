@@ -25,6 +25,11 @@ export const config = {
    * Never derived from the request, so a forged Host header can't point the server at another site.
    */
   assetBaseUrl: process.env.TRYON_ASSET_BASE_URL || "",
+  /**
+   * Self-hosting behind a reverse proxy (Nginx, Caddy…): how many proxies append to X-Forwarded-For. 0 (default) means
+   * the header is not trusted at all, since a browser can send it itself.
+   */
+  trustedProxyHops: Math.max(0, Math.floor(Number(process.env.TRYON_TRUSTED_PROXY_HOPS || 0))),
 };
 
 export const isEnabled = () => config.apiKey.length > 0;
@@ -119,14 +124,23 @@ export async function getOrGenerate(outfit: Outfit): Promise<{ image: CachedImag
 /* ───────────── Rate limits (in memory): per visitor + one global ceiling ───────────── */
 
 /**
- * The visitor's IP from headers a proxy sets, not ones a browser can forge: Vercel's own header first, then the
- * right-most X-Forwarded-For entry (added by the proxy in front of this server). A determined visitor can still
- * rotate IPs, which is why the global limit below is the real cost guard.
+ * The visitor's IP, read only from headers a proxy we trust has set:
+ * - on Vercel, Vercel's own x-vercel-forwarded-for (Vercel overwrites whatever the browser sent);
+ * - behind your own proxy, the X-Forwarded-For entry it added, counted from the right by TRYON_TRUSTED_PROXY_HOPS.
+ * Otherwise there is no trustworthy IP, so every visitor shares one bucket. The global hourly limit is the real cost
+ * guard either way.
  */
 export function clientId(headers: Headers) {
-  const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
-  const xff = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).at(-1);
-  return vercel || xff || headers.get("x-real-ip") || "local";
+  if (process.env.VERCEL) {
+    const ip = headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
+    if (ip) return ip;
+  }
+  if (config.trustedProxyHops > 0) {
+    const chain = (headers.get("x-forwarded-for") || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const ip = chain[chain.length - config.trustedProxyHops];
+    if (ip) return ip;
+  }
+  return "shared";
 }
 
 const HOUR = 3_600_000;

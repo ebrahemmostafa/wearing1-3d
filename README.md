@@ -126,7 +126,9 @@ ProductCard ── tryOn() ──▶ FittingRoomProvider  (outfit = { top, outer
   folder on Vercel). Two identical requests at the same time share one generation. Tapping several pieces quickly is
   debounced, so only the final look is generated.
 - **Cost guard**: new looks are rate-limited per visitor (`TRYON_RATE_LIMIT_PER_HOUR`, default 40) and for the whole
-  site (`TRYON_GLOBAL_LIMIT_PER_HOUR`, default 300), so the API bill has a ceiling. Cached looks are free.
+  site (`TRYON_GLOBAL_LIMIT_PER_HOUR`, default 300), so the API bill has a ceiling. Cached looks are free. Visitors are told
+  apart by Vercel's own IP header; behind your own proxy set `TRYON_TRUSTED_PROXY_HOPS` (usually `1`), otherwise all
+  visitors share one bucket, because a browser can fake `X-Forwarded-For`.
 - **Images sent to the model** are read from `/public` on disk (bundled with the route), never fetched from a URL built
   from the request. If your host doesn't bundle them, set `TRYON_ASSET_BASE_URL` to your site's https address.
 - **Fallback**: with no key, or if a generation fails, the stage shows the cut-out preview and a short notice.
@@ -182,7 +184,7 @@ usually enough for one image. Lower `maxDuration` in `app/api/try-on/route.ts` i
 ```bash
 npm ci
 npm run build
-GEMINI_API_KEY=... npm start          # listens on port 3000; put Nginx/Caddy in front for HTTPS
+GEMINI_API_KEY=... TRYON_TRUSTED_PROXY_HOPS=1 npm start   # port 3000; put Nginx/Caddy in front for HTTPS
 ```
 
 Keep the `.cache/try-on` folder between deploys to keep generated looks.
