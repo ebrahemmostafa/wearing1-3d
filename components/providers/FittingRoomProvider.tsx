@@ -5,6 +5,7 @@ import { usePersistentState } from "@/lib/use-persistent-state";
 import { flyToMannequin } from "@/lib/fly";
 import { getProduct } from "@/lib/store";
 import type { Outfit, Product } from "@/lib/types";
+import { baseId } from "@/lib/variants";
 
 interface FittingState {
   outfit: Outfit;
@@ -16,7 +17,10 @@ interface FittingRoomContextValue extends FittingState {
   isOpen: boolean;
   open: () => void;
   close: () => void;
-  isWearing: (id: string) => boolean;
+  /** The worn colour of this product ("hoodie~navy"), or undefined when it is not on the mannequin. */
+  worn: (id: string) => string | undefined;
+  /** Changes the colour of a piece that is on the mannequin. */
+  recolor: (ref: string) => void;
   tryOn: (product: Product, source?: HTMLElement | null) => void;
   remove: (id: string) => void;
   reset: () => void;
@@ -49,6 +53,17 @@ export function FittingRoomProvider({ children }: { children: React.ReactNode })
     [setState],
   );
 
+  const recolor = useCallback(
+    (ref: string) =>
+      setState((prev) => {
+        const slot = getProduct(ref)?.layer;
+        const current = slot && prev.outfit[slot];
+        if (!current || current === ref || baseId(current) !== baseId(ref)) return prev;
+        return { outfit: { ...prev.outfit, [slot]: ref }, order: prev.order.map((id) => (id === current ? ref : id)) };
+      }),
+    [setState],
+  );
+
   const remove = useCallback(
     (id: string) =>
       setState((prev) => {
@@ -67,12 +82,13 @@ export function FittingRoomProvider({ children }: { children: React.ReactNode })
       isOpen,
       open: () => setOpen(true),
       close: () => setOpen(false),
-      isWearing: (id) => Object.values(state.outfit).includes(id),
+      worn: (id) => Object.values(state.outfit).find((ref) => baseId(ref) === baseId(id)),
+      recolor,
       tryOn,
       remove,
       reset: () => setState(EMPTY),
     }),
-    [state, isOpen, tryOn, remove, setState],
+    [state, isOpen, tryOn, recolor, remove, setState],
   );
 
   return <FittingRoomContext.Provider value={value}>{children}</FittingRoomContext.Provider>;

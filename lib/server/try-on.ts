@@ -207,7 +207,9 @@ function buildPrompt(pieces: { slot: Slot; product: Product }[]) {
         : slot === "top" && has("outer")
           ? " — worn underneath the outer layer"
           : "";
-    return `- Image ${i + 2} = ${SLOT_LABEL[slot].toLowerCase()}: ${product.name}${product.description ? ` (${product.description})` : ""}${note}`;
+    // The description is written for the original colour.
+    const recolored = product.variant ? `, in ${product.color}: take the colour from the photo, not from the description` : "";
+    return `- Image ${i + 2} = ${SLOT_LABEL[slot].toLowerCase()}: ${product.name}${product.description ? ` (${product.description})` : ""}${recolored}${note}`;
   });
 
   const bare = [

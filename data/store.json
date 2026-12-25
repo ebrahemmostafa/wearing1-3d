@@ -23,6 +23,41 @@
     "footer": "© 2026 VANTA Supply Co. All rights reserved."
   },
   "categories": ["Tees", "Hoodies & Sweats", "Jackets", "Trousers", "Shoes", "Hats"],
+  "sizeGuides": {
+    "top": {
+      "measure": "chest",
+      "sizes": [
+        { "size": "XS", "upTo": 88, "height": 168 },
+        { "size": "S", "upTo": 95, "height": 176 },
+        { "size": "M", "upTo": 102, "height": 183 },
+        { "size": "L", "upTo": 109, "height": 190 },
+        { "size": "XL", "upTo": 116, "height": 197 },
+        { "size": "XXL", "upTo": 124, "height": 206 }
+      ]
+    },
+    "outer": {
+      "measure": "chest",
+      "sizes": [
+        { "size": "XS", "upTo": 86, "height": 168 },
+        { "size": "S", "upTo": 93, "height": 176 },
+        { "size": "M", "upTo": 100, "height": 183 },
+        { "size": "L", "upTo": 107, "height": 190 },
+        { "size": "XL", "upTo": 114, "height": 197 },
+        { "size": "XXL", "upTo": 122, "height": 206 }
+      ]
+    },
+    "bottom": {
+      "measure": "waist",
+      "sizes": [
+        { "size": "XS", "upTo": 74, "height": 168 },
+        { "size": "S", "upTo": 80, "height": 176 },
+        { "size": "M", "upTo": 87, "height": 183 },
+        { "size": "L", "upTo": 95, "height": 190 },
+        { "size": "XL", "upTo": 103, "height": 197 },
+        { "size": "XXL", "upTo": 112, "height": 206 }
+      ]
+    }
+  },
   "products": [
     {
       "id": "logo-tee",
@@ -36,6 +71,12 @@
       "image": "/products/logo-tee.jpg",
       "cutout": "/cutouts/logo-tee.png",
       "color": "Off-white",
+      "swatch": "#ece5d8",
+      "colors": [
+        { "id": "sky-blue", "name": "Sky blue", "swatch": "#9dbad3", "tint": "#9dbad3", "image": "/products/colors/logo-tee-sky-blue.jpg", "cutout": "/cutouts/colors/logo-tee-sky-blue.webp" },
+        { "id": "sage", "name": "Sage", "swatch": "#a3b497", "tint": "#a3b497", "image": "/products/colors/logo-tee-sage.jpg", "cutout": "/cutouts/colors/logo-tee-sage.webp" },
+        { "id": "lilac", "name": "Lilac", "swatch": "#bfaedb", "tint": "#bfaedb", "image": "/products/colors/logo-tee-lilac.jpg", "cutout": "/cutouts/colors/logo-tee-lilac.webp" }
+      ],
       "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
       "isNew": false,
       "addedAt": "2026-09-14",
@@ -53,6 +94,12 @@
       "image": "/products/graphic-tee.jpg",
       "cutout": "/cutouts/graphic-tee.png",
       "color": "Charcoal",
+      "swatch": "#4a4a4c",
+      "colors": [
+        { "id": "black", "name": "Black", "swatch": "#1c1c1e", "tint": "#1c1c1e", "image": "/products/colors/graphic-tee-black.jpg", "cutout": "/cutouts/colors/graphic-tee-black.webp" },
+        { "id": "navy", "name": "Navy", "swatch": "#26345a", "tint": "#26345a", "image": "/products/colors/graphic-tee-navy.jpg", "cutout": "/cutouts/colors/graphic-tee-navy.webp" },
+        { "id": "forest", "name": "Forest", "swatch": "#2b4a3a", "tint": "#2b4a3a", "image": "/products/colors/graphic-tee-forest.jpg", "cutout": "/cutouts/colors/graphic-tee-forest.webp" }
+      ],
       "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
       "isNew": true,
       "addedAt": "2026-11-20",
@@ -70,6 +117,12 @@
       "image": "/products/hoodie.jpg",
       "cutout": "/cutouts/hoodie.png",
       "color": "Black",
+      "swatch": "#1c1c1e",
+      "colors": [
+        { "id": "navy", "name": "Navy", "swatch": "#26345a", "tint": "#26345a", "image": "/products/colors/hoodie-navy.jpg", "cutout": "/cutouts/colors/hoodie-navy.webp" },
+        { "id": "burgundy", "name": "Burgundy", "swatch": "#6a2234", "tint": "#6a2234", "image": "/products/colors/hoodie-burgundy.jpg", "cutout": "/cutouts/colors/hoodie-burgundy.webp" },
+        { "id": "forest", "name": "Forest", "swatch": "#2b4a3a", "tint": "#2b4a3a", "image": "/products/colors/hoodie-forest.jpg", "cutout": "/cutouts/colors/hoodie-forest.webp" }
+      ],
       "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
       "isNew": true,
       "addedAt": "2026-11-28",
@@ -87,6 +140,12 @@
       "image": "/products/crewneck.jpg",
       "cutout": "/cutouts/crewneck.png",
       "color": "Heather grey",
+      "swatch": "#8b8b8d",
+      "colors": [
+        { "id": "dusty-blue", "name": "Dusty blue", "swatch": "#6f8fb0", "tint": "#6f8fb0", "image": "/products/colors/crewneck-dusty-blue.jpg", "cutout": "/cutouts/colors/crewneck-dusty-blue.webp" },
+        { "id": "sage", "name": "Sage", "swatch": "#8a9c7c", "tint": "#8a9c7c", "image": "/products/colors/crewneck-sage.jpg", "cutout": "/cutouts/colors/crewneck-sage.webp" },
+        { "id": "rose", "name": "Rose", "swatch": "#bd8590", "tint": "#bd8590", "image": "/products/colors/crewneck-rose.jpg", "cutout": "/cutouts/colors/crewneck-rose.webp" }
+      ],
       "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
       "isNew": false,
       "addedAt": "2026-10-02",
@@ -105,6 +164,12 @@
       "cutout": "/cutouts/varsity-jacket.png",
       "coverMask": "/cutouts/varsity-jacket-cover.png",
       "color": "Purple / Cream",
+      "swatch": "#4b1f6b",
+      "colors": [
+        { "id": "navy", "name": "Navy / Cream", "swatch": "#1f2f5c", "tint": "#1f2f5c", "image": "/products/colors/varsity-jacket-navy.jpg", "cutout": "/cutouts/colors/varsity-jacket-navy.webp" },
+        { "id": "forest", "name": "Forest / Cream", "swatch": "#1f4a35", "tint": "#1f4a35", "image": "/products/colors/varsity-jacket-forest.jpg", "cutout": "/cutouts/colors/varsity-jacket-forest.webp" },
+        { "id": "burgundy", "name": "Burgundy / Cream", "swatch": "#6b1c2e", "tint": "#6b1c2e", "image": "/products/colors/varsity-jacket-burgundy.jpg", "cutout": "/cutouts/colors/varsity-jacket-burgundy.webp" }
+      ],
       "sizes": ["S", "M", "L", "XL"],
       "isNew": true,
       "addedAt": "2026-12-01",
@@ -122,6 +187,12 @@
       "image": "/products/joggers.jpg",
       "cutout": "/cutouts/joggers.png",
       "color": "Charcoal",
+      "swatch": "#4a4a4c",
+      "colors": [
+        { "id": "black", "name": "Black", "swatch": "#1c1c1e", "tint": "#1c1c1e", "image": "/products/colors/joggers-black.jpg", "cutout": "/cutouts/colors/joggers-black.webp" },
+        { "id": "navy", "name": "Navy", "swatch": "#26345a", "tint": "#26345a", "image": "/products/colors/joggers-navy.jpg", "cutout": "/cutouts/colors/joggers-navy.webp" },
+        { "id": "olive", "name": "Olive", "swatch": "#55583a", "tint": "#55583a", "image": "/products/colors/joggers-olive.jpg", "cutout": "/cutouts/colors/joggers-olive.webp" }
+      ],
       "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
       "isNew": false,
       "addedAt": "2026-10-18",
@@ -139,6 +210,12 @@
       "image": "/products/white-sneakers.jpg",
       "cutout": "/cutouts/white-sneakers.png",
       "color": "White / Violet",
+      "swatch": "#5b3a96",
+      "colors": [
+        { "id": "green", "name": "White / Green", "swatch": "#1f6b45", "tint": "#1f6b45", "image": "/products/colors/white-sneakers-green.jpg", "cutout": "/cutouts/colors/white-sneakers-green.webp" },
+        { "id": "blue", "name": "White / Blue", "swatch": "#2456a6", "tint": "#2456a6", "image": "/products/colors/white-sneakers-blue.jpg", "cutout": "/cutouts/colors/white-sneakers-blue.webp" },
+        { "id": "red", "name": "White / Red", "swatch": "#b3262e", "tint": "#b3262e", "image": "/products/colors/white-sneakers-red.jpg", "cutout": "/cutouts/colors/white-sneakers-red.webp" }
+      ],
       "sizes": ["38", "39", "40", "41", "42", "43", "44", "45"],
       "isNew": true,
       "addedAt": "2026-11-24",
@@ -156,6 +233,12 @@
       "image": "/products/dad-cap.jpg",
       "cutout": "/cutouts/dad-cap.png",
       "color": "Stone",
+      "swatch": "#cdc3b0",
+      "colors": [
+        { "id": "olive", "name": "Olive", "swatch": "#6f7350", "tint": "#6f7350", "image": "/products/colors/dad-cap-olive.jpg", "cutout": "/cutouts/colors/dad-cap-olive.webp" },
+        { "id": "sky-blue", "name": "Sky blue", "swatch": "#8fb0cc", "tint": "#8fb0cc", "image": "/products/colors/dad-cap-sky-blue.jpg", "cutout": "/cutouts/colors/dad-cap-sky-blue.webp" },
+        { "id": "rose", "name": "Rose", "swatch": "#d39aa5", "tint": "#d39aa5", "image": "/products/colors/dad-cap-rose.jpg", "cutout": "/cutouts/colors/dad-cap-rose.webp" }
+      ],
       "sizes": ["One size"],
       "isNew": false,
       "addedAt": "2026-08-30",
@@ -173,6 +256,12 @@
       "image": "/products/beanie.jpg",
       "cutout": "/cutouts/beanie.png",
       "color": "Lavender",
+      "swatch": "#b48cc8",
+      "colors": [
+        { "id": "forest", "name": "Forest", "swatch": "#2f6b4c", "tint": "#2f6b4c", "image": "/products/colors/beanie-forest.jpg", "cutout": "/cutouts/colors/beanie-forest.webp" },
+        { "id": "mustard", "name": "Mustard", "swatch": "#c8962e", "tint": "#c8962e", "image": "/products/colors/beanie-mustard.jpg", "cutout": "/cutouts/colors/beanie-mustard.webp" },
+        { "id": "red", "name": "Red", "swatch": "#a8323c", "tint": "#a8323c", "image": "/products/colors/beanie-red.jpg", "cutout": "/cutouts/colors/beanie-red.webp" }
+      ],
       "sizes": ["One size"],
       "isNew": true,
       "addedAt": "2026-11-10",

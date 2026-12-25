@@ -1,13 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
-import { formatPrice, isOnSale } from "@/lib/store";
+import { useRef, useState } from "react";
+import { formatPrice, getProduct, isOnSale } from "@/lib/store";
 import type { Product } from "@/lib/types";
+import { colorChoices } from "@/lib/variants";
 import { useCart } from "./providers/CartProvider";
 import { useWishlist } from "./providers/WishlistProvider";
 import { useFittingRoom } from "./providers/FittingRoomProvider";
-import { BagPlusIcon, CheckIcon, HangerIcon, HeartIcon } from "./icons";
+import { useSize } from "./providers/SizeProvider";
+import { ColorSwatches } from "./ColorSwatches";
+import { BagPlusIcon, CheckIcon, HangerIcon, HeartIcon, RulerIcon } from "./icons";
 import { Stars } from "./Stars";
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
@@ -17,14 +20,20 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const fitting = useFittingRoom();
   const sale = isOnSale(product);
   const liked = wishlist.has(product.id);
-  const wearing = fitting.isWearing(product.id);
+  const worn = fitting.worn(product.id);
+  const wearing = !!worn;
+  const { adviceFor, openFinder } = useSize();
+  // While the piece is on the mannequin, the card shows the colour being worn.
+  const [picked, setPicked] = useState(product.id);
+  const shown = getProduct(worn ?? picked) ?? product;
+  const advice = adviceFor(product.id);
 
   return (
     <article className="group flex flex-col rounded-3xl border border-line bg-surface p-2.5 transition duration-300 hover:-translate-y-0.5 hover:border-white/15 hover:shadow-[0_24px_60px_-24px_rgba(0,0,0,.8)]">
       <div ref={imageRef} className="relative aspect-square overflow-hidden rounded-2xl bg-black">
         <Image
-          src={product.image}
-          alt={product.name}
+          src={shown.image}
+          alt={shown.color ? `${product.name}, ${shown.color}` : product.name}
           fill
           preload={priority}
           sizes="(min-width:1280px) 22vw, (min-width:768px) 30vw, 48vw"
@@ -62,10 +71,41 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           {sale && <span className="text-sm text-white/40 line-through">{formatPrice(product.compareAtPrice!)}</span>}
         </div>
 
-        <div className="mt-3.5 flex gap-2">
+        <div className="mt-2.5">
+          <ColorSwatches
+            label={`Colour of ${product.name}`}
+            choices={colorChoices(product)}
+            value={shown.id}
+            onChange={(ref) => {
+              setPicked(ref);
+              fitting.recolor(ref);
+            }}
+          />
+        </div>
+        {product.sizes.length > 1 && (
           <button
             type="button"
-            onClick={() => fitting.tryOn(product, imageRef.current)}
+            onClick={() => openFinder(shown.id)}
+            aria-label={advice ? `Your size in ${product.name}: ${advice.size}. Change` : `Find my size in ${product.name}`}
+            className="mt-1.5 inline-flex items-center gap-1.5 self-start py-1 text-xs text-white/60 underline-offset-4 transition hover:text-white hover:underline"
+          >
+            <RulerIcon size={14} className="text-accent" />
+            {advice ? (
+              <span>
+                Your size: <strong className="font-semibold text-white">{advice.size}</strong>
+              </span>
+            ) : product.layer === "shoes" ? (
+              "Pick a size"
+            ) : (
+              "Find my size"
+            )}
+          </button>
+        )}
+
+        <div className="mt-auto flex gap-2 pt-3">
+          <button
+            type="button"
+            onClick={() => fitting.tryOn(shown, imageRef.current)}
             title="Try on in the fitting room"
             className={`inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border text-sm font-medium transition active:scale-[.97] ${
               wearing ? "border-accent bg-accent-soft text-white" : "border-line text-white/85 hover:border-accent/60 hover:bg-accent-soft"
@@ -76,7 +116,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           </button>
           <button
             type="button"
-            onClick={() => cart.add(product.id)}
+            onClick={() => cart.add(shown.id)}
             aria-label={`Add ${product.name} to cart`}
             title="Add to cart"
             className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition hover:brightness-110 active:scale-90"

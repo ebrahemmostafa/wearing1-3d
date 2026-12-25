@@ -4,9 +4,12 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { SLOT_LABEL } from "@/lib/outfit";
 import { formatPrice, getProduct } from "@/lib/store";
+import { baseId, colorChoices } from "@/lib/variants";
 import { useFittingRoom } from "../providers/FittingRoomProvider";
 import { useCart } from "../providers/CartProvider";
-import { BagPlusIcon, CloseIcon, HangerIcon, ResetIcon, SparkleIcon, ZoomIcon } from "../icons";
+import { useSize } from "../providers/SizeProvider";
+import { ColorSwatches } from "../ColorSwatches";
+import { BagPlusIcon, CloseIcon, HangerIcon, ResetIcon, RulerIcon, SparkleIcon, ZoomIcon } from "../icons";
 import { MannequinStage } from "./MannequinStage";
 import { useOutfitImage } from "./useOutfitImage";
 
@@ -19,6 +22,7 @@ export function FittingRoom() {
 function FittingRoomPanel() {
   const fitting = useFittingRoom();
   const cart = useCart();
+  const sizing = useSize();
   const { display, loading, aiEnabled, notice } = useOutfitImage(fitting.outfit);
   const [zoom, setZoom] = useState(false);
 
@@ -27,13 +31,13 @@ function FittingRoomPanel() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || sizing.finder) return;
       if (zoom) setZoom(false);
       else if (!window.matchMedia("(min-width: 1024px)").matches) fitting.close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoom, fitting]);
+  }, [zoom, fitting, sizing.finder]);
 
   return (
     <>
@@ -93,24 +97,62 @@ function FittingRoomPanel() {
           </div>
 
           {picks.length ? (
-            <ul className="mt-3 flex flex-wrap gap-2.5">
-              {picks.map((p) => (
-                <li key={p.id} className="group relative animate-rise" title={`${p.name} · ${SLOT_LABEL[p.layer]}`}>
-                  <div className="relative size-16 overflow-hidden rounded-xl border border-line">
-                    <Image src={p.image} alt={p.name} fill sizes="64px" className="object-cover" />
-                  </div>
-                  <span className="mt-1 block w-16 truncate text-center text-[10px] text-white/45">{SLOT_LABEL[p.layer]}</span>
-                  <button
-                    type="button"
-                    onClick={() => fitting.remove(p.id)}
-                    aria-label={`Remove ${p.name}`}
-                    className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-white text-black shadow transition hover:bg-accent hover:text-accent-fg"
-                  >
-                    <CloseIcon size={11} strokeWidth={2.6} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <button
+                type="button"
+                onClick={() => sizing.openFinder()}
+                className="mt-3 flex w-full items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-left text-xs transition hover:border-accent/60"
+              >
+                <RulerIcon size={16} className="shrink-0 text-accent" />
+                {sizing.body ? (
+                  <>
+                    <span className="flex-1 tabular-nums">
+                      {sizing.body.height} cm · {sizing.body.weight} kg
+                    </span>
+                    <span className="text-white/50">Edit</span>
+                  </>
+                ) : (
+                  <span className="flex-1">Add your height and weight to see your size</span>
+                )}
+              </button>
+              <ul className="mt-1 divide-y divide-line">
+                {picks.map((p) => {
+                  const advice = sizing.adviceFor(p.id);
+                  return (
+                    <li key={baseId(p.id)} className="flex items-center gap-3 py-3 animate-rise">
+                      <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-line">
+                        <Image src={p.image} alt="" fill sizes="64px" className="object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{p.name}</p>
+                        <p className="truncate text-[11px] text-white/45">
+                          {SLOT_LABEL[p.layer]} · {p.color}
+                        </p>
+                        <ColorSwatches label={`Colour of ${p.name}`} choices={colorChoices(getProduct(baseId(p.id))!)} value={p.id} onChange={fitting.recolor} />
+                      </div>
+                      {p.sizes.length > 1 && (advice || p.layer === "shoes") && (
+                        <button
+                          type="button"
+                          onClick={() => sizing.openFinder(p.id)}
+                          aria-label={advice ? `Your size in ${p.name}: ${advice.size}` : `Pick a size for ${p.name}`}
+                          className="grid h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-accent-soft px-2 text-sm font-bold transition hover:brightness-125"
+                        >
+                          {advice ? advice.size : <RulerIcon size={16} />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => fitting.remove(p.id)}
+                        aria-label={`Remove ${p.name}`}
+                        className="grid size-8 shrink-0 place-items-center rounded-full text-white/50 transition hover:bg-white/5 hover:text-white"
+                      >
+                        <CloseIcon size={14} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           ) : (
             <p className="mt-3 rounded-2xl border border-dashed border-line px-4 py-5 text-center text-xs leading-relaxed text-white/45">
               Tap the <HangerIcon size={13} className="inline -mt-0.5 text-accent" /> hanger on any product to put it on the mannequin.

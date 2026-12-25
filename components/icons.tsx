@@ -37,6 +37,12 @@ export const HangerIcon = (p: P) => (
     <path d="M12 8.7 2.9 15.4c-.9.7-.4 2.1.7 2.1h16.8c1.1 0 1.6-1.4.7-2.1L12 8.7Z" />
   </svg>
 );
+export const RulerIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m3.5 15.5 12-12 5 5-12 12-5-5Z" />
+    <path d="m7 12 2 2M10 9l2.5 2.5M13 6l2 2" />
+  </svg>
+);
 export const SearchIcon = (p: P) => (
   <svg {...base(p)}>
     <circle cx="11" cy="11" r="6.5" />

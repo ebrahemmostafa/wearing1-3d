@@ -5,6 +5,8 @@ Shoppers browse, filter and buy as usual, and can dress a mannequin with any pro
 **Fitting room** before they buy.
 
 - Home with hero banner, shop grid with live filters (category, max price, on sale, wishlist), sorting and search
+- Colours: every product has colour buttons; the chosen colour shows on the card, the mannequin, the cart and the order
+- Size finder: the shopper enters height and weight once and sees their size (S, M, L, XL…) in each piece
 - Wishlist and cart (saved in the browser), cart drawer with sizes and quantities
 - Fitting room: one item per slot (top, outer layer, bottom, shoes, hat), the jacket goes **over** the top, products fly
   from the card into the mannequin, "Your picks" with remove buttons, Start over, zoom, "Add the whole outfit to cart"
@@ -39,6 +41,7 @@ Other commands:
 | --- | --- |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
+| `npm test` | Tests for sizes and colours (Node 22.18 or newer) |
 | `npm run make:cutout -- <photo> <product-id>` | Build a fitting-room cut-out from a photo of the mannequin wearing that product |
 
 ---
@@ -76,7 +79,11 @@ Everything a shop owner edits lives in **`data/store.json`**.
   "rating": 4.9, "reviews": 342,
   "image": "/products/hoodie.jpg",     // square photo, dark background looks best
   "cutout": "/cutouts/hoodie.png",     // optional, see below
-  "color": "Black",
+  "color": "Black", "swatch": "#1c1c1e", // the original colour: its name and its button
+  "colors": [                          // optional: other colours, see below
+    { "id": "navy", "name": "Navy", "swatch": "#26345a", "tint": "#26345a",
+      "image": "/products/colors/hoodie-navy.jpg", "cutout": "/cutouts/colors/hoodie-navy.webp" }
+  ],
   "sizes": ["XS", "S", "M", "L", "XL"],
   "isNew": true,                       // shows in New Arrivals
   "addedAt": "2026-11-28",             // "Newest" sort
@@ -96,6 +103,17 @@ cut-out the preview places the product photo in its slot instead. With an API ke
 
 The script lines the dressed photo up with the bare mannequin, keeps only the pixels that changed (the garment) and
 writes `public/cutouts/<product-id>.png`.
+
+**Colours.** Each entry in `colors` has its own photo and cut-out. The ones in the repo were recoloured from the original
+photo by `scripts/recolor.py`. To add one, add an entry with a `tint` (the fabric colour) and run
+`pip install opencv-python numpy` once, then `python scripts/recolor.py hoodie`. If you have real photos of the colour,
+put them in `public/`, point `image` and `cutout` at them and leave out `tint`. In the cart and orders a colour is part of
+the product id: `hoodie~navy`.
+
+**Sizes.** `sizeGuides` says which body each size is made for: the largest chest or waist (`upTo`, cm) and the tallest
+wearer (`height`, cm). The numbers in the repo are **general starter values, so replace them with your supplier's size chart**. A
+piece that is cut differently can have its own `sizeGuide`. The shopper's chest and waist are estimated from height and
+weight in `lib/size.ts`; the measurements stay in their browser. Shoes and hats get no recommendation.
 
 Fonts are set in `app/layout.tsx` (Bricolage Grotesque + Inter via `next/font`).
 
@@ -157,7 +175,7 @@ const session = await stripe.checkout.sessions.create({
   customer_email: email,
   line_items: totals.items.map(({ line, product }) => ({
     quantity: line.qty,
-    price_data: { currency: "usd", unit_amount: Math.round(product.price * 100), product_data: { name: `${product.name} (${line.size})` } },
+    price_data: { currency: "usd", unit_amount: Math.round(product.price * 100), product_data: { name: `${product.name} (${product.color}, ${line.size})` } },
   })),
   success_url: `${req.nextUrl.origin}/checkout?success=1`,
   cancel_url: `${req.nextUrl.origin}/checkout`,
@@ -204,13 +222,16 @@ app/
   api/checkout/route.ts         order endpoint (payment placeholder)
 components/
   Header, Hero, Footer, ProductCard, CartDrawer, Stars, icons, AppShell
+  ColorSwatches, SizeFinder
   shop/ShopView, shop/Filters
   fitting-room/FittingRoom, MannequinStage, useOutfitImage, MobileTryOnButton
   checkout/CheckoutForm
-  providers/Cart, Wishlist, FittingRoom
+  providers/Cart, Wishlist, FittingRoom, Size
 lib/
   store.ts                      typed access to store.json, price formatting
   outfit.ts                     slots, draw order, outfit cache key
+  variants.ts                   colour variants ("hoodie~navy")
+  size.ts                       size recommendation from height and weight
   pricing.ts                    totals (shared by browser and server)
   fly.ts                        fly-to-mannequin animation
   server/try-on.ts              Gemini call, caching, rate limit
@@ -218,6 +239,7 @@ public/
   mannequin.png  products/  cutouts/  brand/
 scripts/
   make-cutout.mjs               turns a dressed-mannequin photo into a cut-out
+  recolor.py                    makes the other colours of a product
 ```
 
 ## About the sample images

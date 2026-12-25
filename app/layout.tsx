@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/lib/store";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { SizeProvider } from "@/components/providers/SizeProvider";
 import { WishlistProvider } from "@/components/providers/WishlistProvider";
 import { FittingRoomProvider } from "@/components/providers/FittingRoomProvider";
 import { AppShell } from "@/components/AppShell";
@@ -29,11 +30,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh font-sans">
         <WishlistProvider>
-          <CartProvider>
-            <FittingRoomProvider>
-              <AppShell>{children}</AppShell>
-            </FittingRoomProvider>
-          </CartProvider>
+          <SizeProvider>
+            <CartProvider>
+              <FittingRoomProvider>
+                <AppShell>{children}</AppShell>
+              </FittingRoomProvider>
+            </CartProvider>
+          </SizeProvider>
         </WishlistProvider>
       </body>
     </html>

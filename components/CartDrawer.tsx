@@ -6,10 +6,12 @@ import { useEffect } from "react";
 import { brand, formatPrice, getProduct } from "@/lib/store";
 import { computeTotals } from "@/lib/pricing";
 import { useCart } from "./providers/CartProvider";
+import { useSize } from "./providers/SizeProvider";
 import { BagIcon, CloseIcon, MinusIcon, PlusIcon } from "./icons";
 
 export function CartDrawer() {
   const cart = useCart();
+  const { adviceFor } = useSize();
   const { subtotal, freeShipping } = computeTotals(cart.lines);
   const toFree = Math.max(0, brand.freeShippingThreshold - subtotal);
 
@@ -65,6 +67,7 @@ export function CartDrawer() {
               {cart.lines.map((line) => {
                 const p = getProduct(line.id);
                 if (!p) return null;
+                const yours = adviceFor(line.id)?.size;
                 return (
                   <li key={`${line.id}-${line.size}`} className="flex gap-4 py-4 animate-fade-in">
                     <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl border border-line">
@@ -89,7 +92,7 @@ export function CartDrawer() {
                             >
                               {p.sizes.map((s) => (
                                 <option key={s} value={s} className="bg-neutral-900">
-                                  {s}
+                                  {s === yours ? `${s} · your size` : s}
                                 </option>
                               ))}
                             </select>

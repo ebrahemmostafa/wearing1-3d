@@ -1,6 +1,26 @@
 export type Slot = "top" | "outer" | "bottom" | "shoes" | "hat";
 
+/** Another colour of a product. The original colour is the product itself. */
+export interface ProductColor {
+  id: string;
+  name: string;
+  /** Colour of the round button. */
+  swatch: string;
+  image: string;
+  cutout?: string | null;
+  /** Used by scripts/recolor.py to make `image` and `cutout`. Leave out when you have real photos. */
+  tint?: string;
+}
+
+/** Body measurements each size is made for, smallest size first. */
+export interface SizeGuide {
+  measure: "chest" | "waist";
+  /** upTo: largest chest/waist in cm · height: tallest wearer in cm */
+  sizes: { size: string; upTo: number; height: number }[];
+}
+
 export interface Product {
+  /** On a colour variant: "<product id>~<colour id>". */
   id: string;
   name: string;
   price: number;
@@ -17,6 +37,13 @@ export interface Product {
   /** Outer layers only: alpha mask of what this piece covers. The top is masked with it while this is worn. */
   coverMask?: string | null;
   color?: string;
+  swatch?: string;
+  /** Other colours it comes in. */
+  colors?: ProductColor[];
+  /** Set by getProduct() when this is one of `colors`. */
+  variant?: string;
+  /** Only for a piece that is cut differently from the rest of its layer. */
+  sizeGuide?: SizeGuide;
   sizes: string[];
   isNew?: boolean;
   addedAt: string;
@@ -51,12 +78,15 @@ export interface Brand {
 export interface StoreData {
   brand: Brand;
   categories: string[];
+  /** By layer. Layers without one (shoes, hats) get no recommendation. */
+  sizeGuides: Record<string, SizeGuide>;
   products: Product[];
 }
 
 export type Outfit = Partial<Record<Slot, string>>;
 
 export interface CartLine {
+  /** Product id, with the colour: "hoodie" or "hoodie~navy". */
   id: string;
   size: string;
   qty: number;

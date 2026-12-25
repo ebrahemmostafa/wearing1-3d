@@ -50,7 +50,7 @@ export function ShopView({ title = "New arrivals" }: { title?: string }) {
       if (p.price > filters.maxPrice) return false;
       if (filters.onSale && !isOnSale(p)) return false;
       if (filters.wishlistOnly && !wishlist.has(p.id)) return false;
-      if (query && !`${p.name} ${p.category} ${p.color ?? ""} ${p.description ?? ""}`.toLowerCase().includes(query)) return false;
+      if (query && !`${p.name} ${p.category} ${p.color ?? ""} ${(p.colors ?? []).map((c) => c.name).join(" ")} ${p.description ?? ""}`.toLowerCase().includes(query)) return false;
       return true;
     });
     const sorters: Record<Sort, (a: (typeof list)[number], b: (typeof list)[number]) => number> = {

@@ -183,7 +183,7 @@ export function CheckoutForm() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{product.name}</p>
-                  <p className="text-xs text-white/45">Size {line.size}</p>
+                  <p className="text-xs text-white/45">{product.color ? `${product.color} · ` : ""}Size {line.size}</p>
                 </div>
                 <p className="text-sm font-semibold tabular-nums">{formatPrice(product.price * line.qty)}</p>
               </li>

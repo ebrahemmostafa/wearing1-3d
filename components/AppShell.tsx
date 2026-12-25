@@ -3,6 +3,7 @@
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { CartDrawer } from "./CartDrawer";
+import { SizeFinder } from "./SizeFinder";
 import { FittingRoom } from "./fitting-room/FittingRoom";
 import { MobileTryOnButton } from "./fitting-room/MobileTryOnButton";
 import { useFittingRoom } from "./providers/FittingRoomProvider";
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <MobileTryOnButton />
       <CartDrawer />
+      <SizeFinder />
     </>
   );
 }

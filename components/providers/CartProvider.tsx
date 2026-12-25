@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { usePersistentState } from "@/lib/use-persistent-state";
 import { getProduct } from "@/lib/store";
 import type { CartLine } from "@/lib/types";
+import { useSize } from "./SizeProvider";
 
 interface CartContextValue {
   lines: CartLine[];
@@ -21,12 +22,6 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-/** Default size: the middle of the product's range (M for apparel). */
-export const defaultSize = (id: string) => {
-  const sizes = getProduct(id)?.sizes ?? ["One size"];
-  return sizes.includes("M") ? "M" : sizes[Math.floor((sizes.length - 1) / 2)];
-};
-
 function addLine(lines: CartLine[], id: string, size: string, qty: number) {
   const i = lines.findIndex((l) => l.id === id && l.size === size);
   if (i === -1) return [...lines, { id, size, qty }];
@@ -35,23 +30,24 @@ function addLine(lines: CartLine[], id: string, size: string, qty: number) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = usePersistentState<CartLine[]>("vanta.cart", []);
+  const { sizeFor } = useSize();
   const [isOpen, setOpen] = useState(false);
 
   const add = useCallback<CartContextValue["add"]>(
     (id, opts = {}) => {
       if (!getProduct(id)) return;
-      setLines((prev) => addLine(prev, id, opts.size ?? defaultSize(id), opts.qty ?? 1));
+      setLines((prev) => addLine(prev, id, opts.size ?? sizeFor(id), opts.qty ?? 1));
       if (!opts.silent) setOpen(true);
     },
-    [setLines],
+    [setLines, sizeFor],
   );
 
   const addMany = useCallback(
     (ids: string[]) => {
-      setLines((prev) => ids.reduce((acc, id) => (getProduct(id) ? addLine(acc, id, defaultSize(id), 1) : acc), prev));
+      setLines((prev) => ids.reduce((acc, id) => (getProduct(id) ? addLine(acc, id, sizeFor(id), 1) : acc), prev));
       setOpen(true);
     },
-    [setLines],
+    [setLines, sizeFor],
   );
 
   const setQty = useCallback(
