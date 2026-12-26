@@ -77,7 +77,10 @@ export function CartDrawer() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate font-medium">{p.name}</p>
-                          <p className="text-xs text-white/45">{p.color}</p>
+                          <p className="text-xs text-white/45">
+                            {p.color}
+                            {yours && yours !== line.size && ` · Your size is ${yours}`}
+                          </p>
                         </div>
                         <p className="font-semibold tabular-nums">{formatPrice(p.price * line.qty)}</p>
                       </div>
@@ -92,7 +95,7 @@ export function CartDrawer() {
                             >
                               {p.sizes.map((s) => (
                                 <option key={s} value={s} className="bg-neutral-900">
-                                  {s === yours ? `${s} · your size` : s}
+                                  {s}
                                 </option>
                               ))}
                             </select>

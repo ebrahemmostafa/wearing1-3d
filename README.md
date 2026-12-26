@@ -8,7 +8,7 @@ Shoppers browse, filter and buy as usual, and can dress a mannequin with any pro
 - Colours: every product has colour buttons; the chosen colour shows on the card, the mannequin, the cart and the order
 - Size finder: the shopper enters height and weight once and sees their size (S, M, L, XL…) in each piece
 - Wishlist and cart (saved in the browser), cart drawer with sizes and quantities
-- Fitting room: one item per slot (top, outer layer, bottom, shoes, hat), the jacket goes **over** the top, products fly
+- Fitting room: one item per slot (top or jacket, bottom, shoes, hat); a jacket and a top **replace each other**, products fly
   from the card into the mannequin, "Your picks" with remove buttons, Start over, zoom, "Add the whole outfit to cart"
 - AI outfit images through Google Gemini's image-editing model, cached per outfit, with a no-key fallback
 - Checkout page with contact details, shipping address, shipping method and order summary (payment provider placeholder)
@@ -110,6 +110,9 @@ photo by `scripts/recolor.py`. To add one, add an entry with a `tint` (the fabri
 put them in `public/`, point `image` and `cutout` at them and leave out `tint`. In the cart and orders a colour is part of
 the product id: `hoodie~navy`.
 
+The last step is `python scripts/fit-hems.py`: it cleans the edges and makes tops cover the waistband. It must run only
+once on fresh cut-outs, and `recolor.py` needs them fresh too; the notes at the top of the script show how to redo both.
+
 **Sizes.** `sizeGuides` says which body each size is made for: the largest chest or waist (`upTo`, cm) and the tallest
 wearer (`height`, cm). The numbers in the repo are **general starter values, so replace them with your supplier's size chart**. A
 piece that is cut differently can have its own `sizeGuide`. The shopper's chest and waist are estimated from height and
@@ -133,12 +136,10 @@ ProductCard ── tryOn() ──▶ FittingRoomProvider  (outfit = { top, outer
                                               → Gemini: mannequin + product photos + layering prompt
 ```
 
-- **Layering rules** live in `components/providers/FittingRoomProvider.tsx` (one item per slot) and `lib/outfit.ts`
-  (draw order: bottom → shoes → top → outer → hat). Swapping the top while the jacket is on changes what's under it;
-  removing the jacket shows the top again.
+- **Outfit rules** live in `lib/outfit.ts`: one item per slot, and a jacket (`outer`) and a top replace each other, so
+  nothing is worn over anything else. Draw order: bottom → shoes → top or jacket → hat.
 - **Model**: `gemini-2.5-flash-image` by default (set `GEMINI_IMAGE_MODEL` to change). The request sends the mannequin
-  plus each product photo and a prompt listing every slot, so each outfit image is generated from scratch, with the
-  outer layer worn open over the top.
+  plus each product photo and a prompt listing every slot, so each outfit image is generated from scratch.
 - **Caching**: each look gets a key from its slots (the order you built it in doesn't matter), and the same look is
   never generated twice. It is cached in the browser tab, in server memory, and on disk (`.cache/try-on`, or the temp
   folder on Vercel). Two identical requests at the same time share one generation. Tapping several pieces quickly is
@@ -240,6 +241,7 @@ public/
 scripts/
   make-cutout.mjs               turns a dressed-mannequin photo into a cut-out
   recolor.py                    makes the other colours of a product
+  fit-hems.py                   makes tops and trousers sit together on the mannequin
 ```
 
 ## About the sample images

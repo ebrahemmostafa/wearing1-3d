@@ -35,7 +35,7 @@ export const config = {
 export const isEnabled = () => config.apiKey.length > 0;
 
 /** Bump when the prompt changes so old cached images are not reused. */
-const PROMPT_VERSION = "v3";
+const PROMPT_VERSION = "v4";
 
 /* ───────────── Validation ───────────── */
 
@@ -48,6 +48,8 @@ export function parseOutfit(input: unknown): Outfit | null {
     if (!product || product.layer !== slot) return null;
     outfit[slot as Slot] = id;
   }
+  // The fitting room never wears both; the photo must not either.
+  if (outfit.top && outfit.outer) return null;
   return Object.keys(outfit).length ? outfit : null;
 }
 
@@ -201,12 +203,7 @@ async function loadImage(src: string): Promise<CachedImage> {
 function buildPrompt(pieces: { slot: Slot; product: Product }[]) {
   const has = (s: Slot) => pieces.some((p) => p.slot === s);
   const lines = pieces.map(({ slot, product }, i) => {
-    const note =
-      slot === "outer"
-        ? " — worn OPEN over the top layer, so the top is visible underneath down the front"
-        : slot === "top" && has("outer")
-          ? " — worn underneath the outer layer"
-          : "";
+    const note = slot === "outer" ? " — worn closed, with nothing underneath" : "";
     // The description is written for the original colour.
     const recolored = product.variant ? `, in ${product.color}: take the colour from the photo, not from the description` : "";
     return `- Image ${i + 2} = ${SLOT_LABEL[slot].toLowerCase()}: ${product.name}${product.description ? ` (${product.description})` : ""}${recolored}${note}`;
@@ -227,7 +224,7 @@ function buildPrompt(pieces: { slot: Slot; product: Product }[]) {
     "",
     "Rules:",
     "- Keep the same mannequin, pose, framing, camera angle, lighting and light studio background as Image 1. Show the full body from head to feet, centred, portrait 2:3.",
-    "- Garments fit naturally with realistic folds and shadows. Layer them correctly: bottoms under tops, outer layer over the top, hat on the head, shoes on the feet.",
+    "- Garments fit naturally with realistic folds and shadows. Layer them correctly: bottoms under the top or jacket, hat on the head, shoes on the feet.",
     "- Do not add any clothing, accessories, text, props or people that are not listed. Do not show the product photos' backgrounds.",
     bare.length ? `- Nothing else is worn: ${bare.join("; ")}.` : "",
     "- Output one photorealistic e-commerce image.",

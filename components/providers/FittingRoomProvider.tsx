@@ -3,15 +3,10 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { usePersistentState } from "@/lib/use-persistent-state";
 import { flyToMannequin } from "@/lib/fly";
+import { singleTop, wear, type FittingState } from "@/lib/outfit";
 import { getProduct } from "@/lib/store";
-import type { Outfit, Product } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { baseId } from "@/lib/variants";
-
-interface FittingState {
-  outfit: Outfit;
-  /** Product ids in the order they were added, for the "Your picks" row. */
-  order: string[];
-}
 
 interface FittingRoomContextValue extends FittingState {
   isOpen: boolean;
@@ -30,22 +25,17 @@ const FittingRoomContext = createContext<FittingRoomContextValue | null>(null);
 const EMPTY: FittingState = { outfit: {}, order: [] };
 
 export function FittingRoomProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = usePersistentState<FittingState>("vanta.fitting-room", EMPTY);
+  const [saved, setSaved] = usePersistentState<FittingState>("vanta.fitting-room", EMPTY);
+  const state = useMemo(() => singleTop(saved), [saved]);
+  const setState = useCallback(
+    (update: (prev: FittingState) => FittingState) => setSaved((prev) => update(singleTop(prev))),
+    [setSaved],
+  );
   const [isOpen, setOpen] = useState(false);
 
   const tryOn = useCallback(
     (product: Product, source?: HTMLElement | null) => {
-      // One item per slot: a new piece replaces whatever was in its slot.
-      // The outer layer has its own slot, so a jacket goes OVER the current top,
-      // and swapping the top later changes what is under the jacket.
-      setState((prev) => {
-        const replaced = prev.outfit[product.layer];
-        if (replaced === product.id) return prev;
-        return {
-          outfit: { ...prev.outfit, [product.layer]: product.id },
-          order: [...prev.order.filter((id) => id !== replaced && id !== product.id), product.id],
-        };
-      });
+      setState((prev) => wear(prev, product));
       // Desktop keeps the panel open beside the grid. On mobile the piece flies to the floating button.
       if (window.matchMedia("(min-width: 1024px)").matches) setOpen(true);
       flyToMannequin(source, product.image);
@@ -86,7 +76,7 @@ export function FittingRoomProvider({ children }: { children: React.ReactNode })
       recolor,
       tryOn,
       remove,
-      reset: () => setState(EMPTY),
+      reset: () => setState(() => EMPTY),
     }),
     [state, isOpen, tryOn, recolor, remove, setState],
   );

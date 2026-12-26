@@ -52,7 +52,7 @@ function FittingRoomPanel() {
             <h2 className="flex items-center gap-2 font-display text-xl font-bold">
               <HangerIcon size={20} className="text-accent" /> Fitting room
             </h2>
-            <p className="mt-0.5 text-xs text-white/50">Add another piece and it goes on top.</p>
+            <p className="mt-0.5 text-xs text-white/50">Add another piece, or swap one for another.</p>
           </div>
           <button type="button" onClick={fitting.close} aria-label="Close fitting room" className="grid size-9 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/5 hover:text-white">
             <CloseIcon size={18} />
